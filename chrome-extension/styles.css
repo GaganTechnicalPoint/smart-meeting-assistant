@@ -1,0 +1,574 @@
+/* Smart Meeting Assistant Pro Styles v6 (Polished + Fixed) */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+.hidden {
+  display: none !important;
+}
+
+body { 
+  width: 520px; 
+  min-height: 640px; 
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+  background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2a 100%); 
+  color: #e0e0e0; 
+}
+
+.container { padding: 18px; }
+
+/* ───────────────── HEADER ───────────────── */
+.header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 18px;
+}
+
+.logo { font-size: 26px; margin-right: 10px; }
+
+h1 { font-size: 15px; color: #fff; }
+
+.badge {
+  background: #2a2a3d;
+  color: #aaa;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.rec-dot {
+  width: 10px; height: 10px;
+  background: #ef4444;
+  border-radius: 50%;
+  animation: pulse 1.2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity:1; transform: scale(1); }
+  50% { opacity:0.5; transform: scale(1.2); }
+}
+
+.duration {
+  font-family: monospace;
+  font-size: 13px;
+  color: #4fc3f7;
+}
+
+/* ───────────────── BUTTONS ───────────────── */
+button {
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+.icon-btn {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+/* ───────────────── LLM BAR ───────────────── */
+.llm-bar { 
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  background: #111122;
+}
+
+.llm-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+.llm-llm .llm-dot { background: #22c55e; }
+.llm-regex .llm-dot { background: #f59e0b; }
+.llm-offline .llm-dot { background: #ef4444; }
+
+/* ───────────────── TABS ───────────────── */
+.tab-bar {
+  display: flex;
+  background: #111122;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+
+.tab-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 9px;
+  border-radius: 8px;
+  color: #aaa;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: #4fc3f7;
+  color: #0a0a1a;
+  font-weight: 600;
+}
+
+.tab-btn:hover {
+  background: #1a1a2e;
+}
+
+.tab-content { display: none; }
+.tab-content:not(.hidden) { display: block; }
+
+/* ───────────────── SECTIONS ───────────────── */
+.section {
+  background: #111122;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid #1e1e3a;
+}
+
+.section h2 {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+/* ───────────────── SECTION HEADERS ───────────────── */
+.section-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom: 10px;
+}
+
+.section-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.count-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid #1e1e3a;
+  background: #0d0d22;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ───────────────── TEXT HELPERS ───────────────── */
+.muted-text{
+  color: #94a3b8;
+}
+.small{
+  font-size: 12px;
+}
+.status{
+  color: #94a3b8;
+  font-size: 11px;
+}
+.clear-btn{
+  background: #1a1a2e;
+  border: 1px solid #1e1e3a;
+  color: #e2e8f0;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+/* ───────────────── PARTICIPANTS ───────────────── */
+.participants-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.participant-remove {
+  background: transparent;
+  border: 1px solid #1e1e3a;
+  color: #94a3b8;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+/* ───────────────── MEETING HEALTH ───────────────── */
+.health-grid{
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap:10px;
+}
+
+.health-card{
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.health-num{
+  font-size: 18px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+
+.health-label{
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* ───────────────── TOPIC CHIPS ───────────────── */
+.chips-row{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #1e1e3a;
+  background: #0d0d22;
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chip::before{
+  content: "•";
+  color: #4fc3f7;
+}
+
+/* ───────────────── ACTION BUTTONS ───────────────── */
+.action-btn {
+  background: #22c55e;
+  color: #fff;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.end-btn {
+  background: #ef4444;
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.copy-btn {
+  background: #4fc3f7;
+  color: #0a0a1a;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+
+/* ───────────────── TASKS ───────────────── */
+.task-card {
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.task-body {
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+.task-done-btn {
+  width: 100%;
+  background: #22c55e;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+/* ───────────────── CHAT ───────────────── */
+.chat-messages {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px;
+  background: #0d0d22;
+  border-radius: 8px;
+  border: 1px solid #1e1e3a;
+}
+
+.chat-message {
+  margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.chat-message.user {
+  background: #4fc3f7;
+  color: #000;
+  text-align: right;
+}
+
+.chat-message.ai {
+  background: #1e1e3a;
+}
+
+.chat-input-container {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#chat-input {
+  flex: 1;
+  padding: 8px;
+  border-radius: 6px;
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  color: #fff;
+}
+
+#chat-send-btn{
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(79,195,247,0.35);
+  background: linear-gradient(135deg, rgba(0, 17, 255, 0.95), rgba(232, 16, 192, 0.85));
+  color: #0a0a1a;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+}
+
+#chat-send-btn:hover{
+  border-color: rgba(79,195,247,0.6);
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+#chat-send-btn:active{
+  transform: translateY(0) scale(0.98);
+}
+
+#chat-send-btn:disabled{
+  opacity: 0.6;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+
+/* ───────────────── HISTORY ───────────────── */
+.history-card {
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+/* ───────────────── FOOTER ───────────────── */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 11px;
+  color: #666;
+}
+
+/* ───────────────── PARTICIPANT CARD (updated) ───────────────── */
+.participant-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  border-radius: 10px;
+  transition: border-color 0.2s;
+}
+
+.participant-card:hover {
+  border-color: #4fc3f7;
+}
+
+.participant-card.host-card {
+  border-color: #f59e0b;
+  border-left: 3px solid #f59e0b;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.badge-host {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-you {
+  background: rgba(79, 195, 247, 0.15);
+  color: #4fc3f7;
+  border: 1px solid rgba(79, 195, 247, 0.3);
+}
+
+.participant-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.participant-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4fc3f7, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.participant-details {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.participant-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.participant-email-tag {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.participant-email-tag.has-email {
+  color: #86efac; /* green */
+}
+
+.participant-email-tag.no-email {
+  color: #f87171; /* red */
+  opacity: 0.8;
+}
+
+/* ───────────────── EMAIL LIST (Follow-up panel) ───────────────── */
+.email-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.email-name-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.email-participant-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+  flex: 1;
+}
+
+.email-addr-tag {
+  font-size: 11px;
+  color: #86efac;
+  font-family: monospace;
+  background: rgba(134, 239, 172, 0.08);
+  padding: 2px 6px;
+  border-radius: 4px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email-addr-tag.missing {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.08);
+  font-family: inherit;
+}
+
+/* ───────────────── CHAT TYPING INDICATOR ───────────────── */
+.chat-message.typing {
+  background: #1e1e3a;
+  color: #94a3b8;
+  font-style: italic;
+  animation: blink 1.2s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* ───────────────── TASK HEADER ───────────────── */
+.task-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.task-num {
+  font-size: 11px;
+  color: #4fc3f7;
+  font-weight: 700;
+}
+
+.task-assignee {
+  font-size: 11px;
+  background: rgba(79, 195, 247, 0.12);
+  color: #4fc3f7;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}

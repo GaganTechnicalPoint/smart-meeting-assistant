@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Meeting Assistant Pro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <div class="logo">🧠</div>
+        <div>
+          <h1>Meeting Assistant</h1>
+          <span id="platform-badge" class="badge">Detecting…</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div id="rec-indicator" class="rec-dot hidden"></div>
+        <span id="duration-display" class="duration hidden">00:00</span>
+        <button id="options-btn" class="icon-btn" title="Options">⚙️</button>
+      </div>
+    </div>
+
+    <!-- LLM Status -->
+    <div id="llm-status" class="llm-bar llm-unknown">
+      <span class="llm-dot"></span>
+      <span id="llm-label">Connecting to AI…</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="live">📡 Live</button>
+      <button class="tab-btn" data-tab="tasks">✅ Tasks</button>
+      <button class="tab-btn" data-tab="insights">📊 Insights</button>
+      <button class="tab-btn" data-tab="history">🗂 History</button>
+    </div>
+
+    <!-- TAB: Live -->
+    <div id="tab-live" class="tab-content active">
+
+        
+      <div class="section">
+        <div class="section-header">
+          <h2>🎤 Meeting Control</h2>
+        </div>
+
+      <div style="display:flex; gap:10px;">
+        <button id="start-btn" class="action-btn">▶ Start Listening</button>
+        <button id="stop-btn" class="end-btn">⏹ Stop</button>
+      </div>
+
+      <p class="muted-text small">
+        Start will capture meeting audio (make sure to enable tab audio).
+      </p>
+    </div>
+
+      <div class="section">
+        <h2>📝 Summary</h2>
+        <p id="summary-text" class="muted-text">Click "Start Listening" to begin</p>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>🗣 Key Topics</h2>
+        </div>
+        <div id="topics-chips" class="chips-row"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>💬 Ask AI</h2>
+        </div>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-input-container">
+          <input id="chat-input" type="text" placeholder="Ask about the meeting…" maxlength="500">
+          <button id="chat-send-btn">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Tasks -->
+    <div id="tab-tasks" class="tab-content hidden">
+      <div class="section">
+        <div class="section-header">
+          <h2>✅ Action Items</h2>
+          <button class="copy-btn" data-target="actions">Copy All</button>
+        </div>
+        <div id="tasks-container">
+          <p class="muted-text">No tasks detected yet.</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>🎯 Decisions Made</h2>
+        </div>
+        <ul id="decisions-list"><li class="empty">No decisions logged yet</li></ul>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>⏭ Next Steps</h2>
+        </div>
+        <ul id="nextsteps-list"><li class="empty">No next steps yet</li></ul>
+      </div>
+    </div>
+
+    <!-- TAB: Insights -->
+    <div id="tab-insights" class="tab-content hidden">
+      <div class="section">
+        <div class="section-header">
+          <h2>👤 Participants</h2>
+          <div class="section-actions">
+            <span id="participants-count" class="count-badge">0</span>
+            <button id="fetch-participants-btn" class="action-btn">↻ Refresh</button>
+            <button id="toggle-participants-btn" class="copy-btn hidden">Show all</button>
+            <button id="save-participants-btn" class="copy-btn">Save</button>
+          </div>
+        </div>
+
+        <div id="participants-grid" class="participants-grid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>📧 Follow-up Emails</h2>
+          <button id="send-followup-btn" class="action-btn">Send Now</button>
+        </div>
+        <div id="followup-status" class="muted-text small">Configure emails in Options → Email Settings</div>
+        <div id="participants-email-list"></div>
+      </div>
+
+      <div class="section">
+        <h2>🧭 Meeting Health</h2>
+        <div class="health-grid">
+          <div class="health-card">
+            <div id="health-duration" class="health-num">0m</div>
+            <div class="health-label">Duration</div>
+          </div>
+          <div class="health-card">
+            <div id="health-transcript" class="health-num">0</div>
+            <div class="health-label">Transcript</div>
+          </div>
+          <div class="health-card">
+            <div id="health-tasks" class="health-num">0</div>
+            <div class="health-label">Tasks</div>
+          </div>
+          <div class="health-card">
+            <div id="health-decisions" class="health-num">0</div>
+            <div class="health-label">Decisions</div>
+          </div>
+          <div class="health-card">
+            <div id="health-sentiment" class="health-num">😐</div>
+            <div class="health-label">Sentiment</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="end-meeting-btn" class="end-btn">🏁 End Meeting & Archive</button>
+    </div>
+
+    <!-- TAB: History -->
+    <div id="tab-history" class="tab-content hidden">
+      <div class="section">
+        <div class="section-header">
+          <h2>🗂 Past Meetings</h2>
+          <button id="clear-history-btn" class="copy-btn">Clear All</button>
+        </div>
+        <div id="meetings-list">
+          <p class="muted-text">No archived meetings yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <span id="status" class="status">Last update: Never</span>
+      <button id="clear-btn" class="clear-btn">🗑 Clear</button>
+    </div>
+
+  </div>
+  <script src="shared/logger.js"></script>
+  <script src="shared/messaging.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
