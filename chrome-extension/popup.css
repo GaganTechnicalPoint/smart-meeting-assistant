@@ -1,0 +1,110 @@
+/* Popup Styles - Smart Meeting Assistant (font/contrast fixes for white theme)
+   This file was referenced by popup.html but missing from repo. */
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-primary);
+  background: var(--bg-primary);
+  color: var(--text-body);
+}
+
+/* Ensure all text is readable */
+body,
+button,
+input,
+textarea,
+select,
+option,
+span,
+label,
+li,
+p,
+h1,
+h2,
+h3 {
+  color: var(--text-body);
+}
+
+/* Headings */
+h1,
+h2,
+h3 {
+  color: var(--text-heading);
+}
+
+/* Muted text — slightly lighter than body so it reads as secondary */
+.muted-text {
+  color: #171718;
+  opacity: 1;
+}
+
+/* Tab buttons */
+.tab-btn {
+  color: #6B7280;
+}
+
+.tab-btn.active {
+  color: #FFFFFF !important;
+}
+
+/* Chat */
+#chat-input {
+  color: var(--text-body);
+}
+
+#chat-input::placeholder {
+  color: #9CA3AF;
+}
+
+.chat-bubble-wrapper.ai .chat-message.ai,
+.chat-message.ai {
+  color: var(--text-body);
+}
+
+/* Labels */
+.count-badge,
+.status,
+#status {
+  color: var(--text-heading);
+}
+
+/* Lists */
+#decisions-list,
+#nextsteps-list,
+#meetings-list {
+  color: var(--text-heading);
+}
+
+#decisions-list .empty,
+#nextsteps-list .empty,
+#meetings-list .empty {
+  color: var(--text-body);
+}
+
+/* Dropdown/select readability */
+select {
+  color: var(--text-body);
+}
+
+option {
+  color: var(--text-body);
+  background: var(--bg-surface);
+}
+
+textarea {
+  color: var(--text-body);
+}
+

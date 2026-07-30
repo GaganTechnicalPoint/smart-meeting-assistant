@@ -3,7 +3,6 @@
   "name": "Smart Meeting Assistant Pro",
   "version": "6.0",
   "description": "AI meeting assistant: live transcription, summaries, tasks, and smart chat.",
-
   "permissions": [
     "storage",
     "activeTab",
@@ -14,8 +13,6 @@
     "scripting",
     "desktopCapture"
   ],
-    
-
   "host_permissions": [
     "https://meet.google.com/*",
     "https://*.zoom.us/*",
@@ -23,40 +20,44 @@
     "https://teams.live.com/*",
     "http://localhost:8000/*"
   ],
-
   "background": {
     "service_worker": "background.js"
   },
-
   "content_scripts": [
     {
       "matches": [
-        "https://meet.google.com/*",
-        "https://*.zoom.us/*",
+        "https://meet.google.com/*"
+      ],
+      "js": ["shared/logger.js", "google_meet_participants.js", "content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
         "https://teams.microsoft.com/*",
         "https://teams.live.com/*"
       ],
       "js": ["shared/logger.js", "content.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["https://*.zoom.us/*"],
+      "js": ["shared/logger.js", "zoom-participants.js", "content.js"],
+      "run_at": "document_start"
     }
   ],
-
   "action": {
     "default_popup": "popup.html",
     "default_title": "Smart Meeting Assistant"
   },
-
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-
   "options_page": "options.html",
-
   "web_accessible_resources": [
     {
-      "resources": ["styles.css"],
+      "resources": ["styles.css", "dashboard.css", "dashboard.html", "dashboard.js", "shared/design-tokens.css", "options.css"],
       "matches": ["<all_urls>"]
     }
   ]

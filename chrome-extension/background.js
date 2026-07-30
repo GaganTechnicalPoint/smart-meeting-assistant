@@ -13,8 +13,8 @@ let meetingStartTime = null;
 let meetingId = null;
 let captureTabId = null;
 
-const PARTICIPANTS_REFRESH_ALARM = 'participants_refresh';
-const PARTICIPANTS_REFRESH_MINUTES = 1;
+let participantsInterval = null;
+const PARTICIPANTS_REFRESH_MS = 10000;
 
 // ───────────────── INIT ─────────────────
 chrome.storage.sync.get(['llmConfig'], async (result) => {
@@ -48,9 +48,17 @@ async function refreshParticipantsNow() {
 
   try {
     // Ensure content script is available
+    const tab = await new Promise(r => chrome.tabs.get(captureTabId, r));
+    if (!tab) return;
+    const urlStr = tab.url || tab.pendingUrl || '';
+    const files = ['shared/logger.js'];
+    if (urlStr.includes('meet.google.com')) files.push('google_meet_participants.js');
+    if (urlStr.includes('zoom.us')) files.push('zoom-participants.js');
+    files.push('content.js');
+
     await chrome.scripting.executeScript({
       target: { tabId: captureTabId },
-      files: ['shared/logger.js', 'content.js']
+      files
     });
   } catch {}
 
@@ -59,13 +67,15 @@ async function refreshParticipantsNow() {
       if (chrome.runtime.lastError) return;
       if (!res?.participants) return;
 
-      const unique = [...new Set(res.participants)];
-      const emails = res.emails || {};
-      const list = unique.map((name) => {
-        // Strip (Host) suffix for email lookup key
-        const rawName = name.replace(/\s*\(Host\)\s*$/i, '').trim();
-        return { name, email: emails[rawName] || emails[name] || null };
-      });
+      const list = (res.participants || []).map((p) => ({
+        name:     p.name,
+        email:    p.email   || null,
+        isHost:   p.isHost  || false,
+        isSelf:   p.isSelf  || false,
+        platform: p.platform,
+        ...(p.audioMuted !== undefined ? { audioMuted: p.audioMuted } : {}),
+        ...(p.videoOff   !== undefined ? { videoOff:   p.videoOff   } : {}),
+      }));
 
       const patch = { participants: list };
       if (res.selfName) patch.profileName = res.selfName;
@@ -75,11 +85,7 @@ async function refreshParticipantsNow() {
   } catch {}
 }
 
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm?.name === PARTICIPANTS_REFRESH_ALARM) {
-    refreshParticipantsNow();
-  }
-});
+
 
 // ───────────────── STORAGE ─────────────────
 async function updateMeetingData(patch) {
@@ -110,6 +116,21 @@ async function callLLM(transcript) {
 
 let isProcessingLLM = false;
 let pendingProcessTimer = null;
+let persistChatCtxTimer = null;
+
+/** Persist recent captions to storage so Ask AI still sees them after SW restarts and between /process runs. */
+function schedulePersistChatContext() {
+  if (persistChatCtxTimer) clearTimeout(persistChatCtxTimer);
+  persistChatCtxTimer = setTimeout(() => {
+    persistChatCtxTimer = null;
+    const tail = fullTranscript.slice(-120).join('\n').trim();
+    if (!tail) return;
+    updateMeetingData({
+      chatContextTranscript: tail.slice(-12000),
+      transcriptLength: fullTranscript.length
+    });
+  }, 350);
+}
 
 // ───────────────── PROCESS TRANSCRIPT ─────────────────
 async function processTranscript(text) {
@@ -118,6 +139,7 @@ async function processTranscript(text) {
   if (text) {
     fullTranscript.push(text);
     fullTranscript = fullTranscript.slice(-10000);
+    schedulePersistChatContext();
   }
 
   // Prevent DDoS-ing the local LLM if it's already still processing
@@ -212,23 +234,37 @@ async function callChat(message, context) {
   }
 }
 
-// ───────────────── FOLLOWUP EXECUTION ─────────────────
-async function executeFollowup() {
-  const { meetingData, participants, profileName } =
-    await chrome.storage.local.get(['meetingData', 'participants', 'profileName']);
+// ─────────────────── FOLLOWUP EXECUTION ─────────────────
+// meetingRecord (optional): pass an archived meeting object for the resend path.
+// When provided, its .participants and metadata are used instead of the deleted
+// live 'participants' / 'meetingData' keys in chrome.storage.local.
+// When omitted (live-meeting end path), falls back to the live storage keys as before.
+async function executeFollowup(meetingRecord) {
+  const { meetingData, participants: liveParticipants } =
+    await chrome.storage.local.get(['meetingData', 'participants']);
   const { llmConfig, emailConfig } =
     await chrome.storage.sync.get(['llmConfig', 'emailConfig', 'emailDirectory']);
 
   const base = llmConfig?.apiBase || apiBase || DEFAULT_API_BASE;
-  const m = meetingData || {};
+
+  // FIX(C): Use the archived meeting record when provided (resend path),
+  // otherwise fall back to live meetingData (auto-send at meeting end).
+  const m = meetingRecord || meetingData || {};
+
   const emailCfg = emailConfig || {};
   const emailDirectory = (emailConfig?.emailDirectory) || (await chrome.storage.sync.get(['emailDirectory'])).emailDirectory || {};
 
   const normalizeNameKey = (name) =>
     String(name || '')
+      .replace(/\((Host|Organiser|Organizer|You|Me|Guest|Co-host)\)/gi, '')
       .toLowerCase()
       .replace(/\s+/g, ' ')
       .trim();
+
+  // FIX(C): For the resend path the live 'participants' key has already been
+  // deleted by END_MEETING cleanup, so use the archived record's participants.
+  // For the live path (meetingRecord is null) keep the original liveParticipants.
+  const rawParticipants = (meetingRecord ? m.participants : liveParticipants) || [];
 
   const payload = {
     title: m.platform || 'Meeting Summary',
@@ -236,10 +272,20 @@ async function executeFollowup() {
     action_items: m.rawTasks || [],
     decisions: m.decisions || [],
     next_steps: m.nextSteps || [],
-    participants: (participants || []).map((p) => {
-      const name = p.name;
+    participants: rawParticipants.map((p) => {
+      const name = typeof p === 'string' ? p : (p.name || '');
+      const existingEmail = typeof p === 'object' ? p.email : null;
+      const isHost = typeof p === 'object' && p.isHost === true;
       const key = normalizeNameKey(name);
-      return { name, email: p.email || emailDirectory[key] || null };
+      
+      let resolvedEmail = existingEmail || emailDirectory[key] || null;
+      
+      // Phase E: Override with default host email if configured and this participant is the host
+      if (isHost && emailCfg.hostEmail) {
+        resolvedEmail = emailCfg.hostEmail;
+      }
+      
+      return { name, email: resolvedEmail };
     }),
     smtp_user: emailCfg.smtpUser || '',
     smtp_password: emailCfg.smtpPassword || '',
@@ -286,13 +332,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const tabId = tabs[0].id;
       captureTabId = tabId;
 
-      // Inject content script
+      // Inject smart content script payload
       try {
+        const urlStr = tabs[0].url || tabs[0].pendingUrl || '';
+        const files = ['shared/logger.js'];
+        if (urlStr.includes('meet.google.com')) files.push('google_meet_participants.js');
+        if (urlStr.includes('zoom.us')) files.push('zoom-participants.js');
+        files.push('content.js');
+
         await chrome.scripting.executeScript({
           target: { tabId },
-          files: ['shared/logger.js', 'content.js']
+          files
         });
-        console.log('[SMA] ✅ content.js injected');
+        console.log('[SMA] ✅ Smart content payload injected');
       } catch (e) {
         console.warn('[SMA] Injection skipped (already exists):', e.message);
       }
@@ -319,10 +371,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // Send START_CAPTURE with the stream ID (content.js uses it for getUserMedia)
       chrome.tabs.sendMessage(tabId, { type: 'START_CAPTURE', streamId });
 
-      // Auto-refresh participants every minute while recording
-      try {
-        chrome.alarms.create(PARTICIPANTS_REFRESH_ALARM, { periodInMinutes: PARTICIPANTS_REFRESH_MINUTES });
-      } catch {}
+      // Auto-refresh participants every 10s while recording
+      if (participantsInterval) clearInterval(participantsInterval);
+      participantsInterval = setInterval(refreshParticipantsNow, PARTICIPANTS_REFRESH_MS);
 
       sendResponse?.({ ok: true });
     });
@@ -330,14 +381,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'STOP_CAPTURE') {
-  chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-    const tabId = tabs[0].id;
-
-    chrome.tabs.sendMessage(tabId, { type: 'STOP_CAPTURE' });
+    // FIX(Phase1-C): use the stored captureTabId, not the currently active tab.
+    // Previously this queried { active: true } which sent the stop message to
+    // whichever tab was focused at click-time — wrong if the user had switched tabs.
+    const targetTabId = captureTabId;
     captureTabId = null;
-    try { chrome.alarms.clear(PARTICIPANTS_REFRESH_ALARM); } catch {}
+    if (participantsInterval) { clearInterval(participantsInterval); participantsInterval = null; }
+    if (targetTabId) {
+      chrome.tabs.sendMessage(targetTabId, { type: 'STOP_CAPTURE' }, () => {
+        void chrome.runtime.lastError; // suppress 'no receiver' error if tab is already closed
+      });
+    }
     sendResponse?.({ ok: true });
-  });
+    return true;
   }
 
   if (msg.type === 'NEW_CAPTION') {
@@ -362,11 +418,105 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'CHAT_QUERY') {
-    // Build context from recent transcript so AI can answer meeting-specific questions
-    const recentContext = fullTranscript.slice(-50).join(' ').slice(-3000);
-    callChat(msg.query, recentContext || '').then(reply => {
+    (async () => {
+      const { meetingData, participants, meetings } = await chrome.storage.local.get(['meetingData', 'participants', 'meetings']);
+      const m = meetingData || {};
+
+      const fromMemory = fullTranscript.length
+        ? fullTranscript.slice(-100).join('\n').trim()
+        : '';
+      const fromStorage = (
+        m.chatContextTranscript ||
+        m.transcriptHistory ||
+        ''
+      ).trim();
+      const transcriptBlock = (fromMemory || fromStorage).slice(-10000);
+
+      const parts = [];
+
+      parts.push(
+        '=== MEETING SUMMARY (authoritative overview — use for “what is happening” / recap) ===\n' +
+          (String(m.summary || '').trim() ||
+            '(Not synced from server yet — rely on LIVE CAPTIONS below if present.)')
+      );
+
+      // --- LIVE PARTICIPANTS ---
+      if (Array.isArray(participants) && participants.length) {
+        const pNames = participants.map(p => typeof p === 'string' ? p : p.name).filter(Boolean).join(', ');
+        if (pNames) {
+          parts.push('=== LIVE PARTICIPANTS ===\n' + pNames);
+        }
+      }
+
+      if (Array.isArray(m.rawTasks) && m.rawTasks.length) {
+        const taskLines = m.rawTasks
+          .map((t) => {
+            if (typeof t === 'string') return `- ${t}`;
+            const who = t.assigned_to || t.who || '';
+            const what = t.task || t.description || '';
+            return who ? `- (${who}) ${what}` : `- ${what}`;
+          })
+          .filter(Boolean)
+          .join('\n');
+        if (taskLines) parts.push('=== ACTION ITEMS ===\n' + taskLines);
+      }
+
+      if (Array.isArray(m.decisions) && m.decisions.length) {
+        parts.push(
+          '=== DECISIONS ===\n' +
+            m.decisions.map((d) => String(d).trim()).filter(Boolean).join('\n')
+        );
+      }
+      if (Array.isArray(m.nextSteps) && m.nextSteps.length) {
+        parts.push(
+          '=== NEXT STEPS ===\n' +
+            m.nextSteps.map((s) => String(s).trim()).filter(Boolean).join('\n')
+        );
+      }
+      if (Array.isArray(m.keyTopics) && m.keyTopics.length) {
+        parts.push(
+          '=== KEY TOPICS ===\n' +
+            m.keyTopics.map((k) => String(k).trim()).filter(Boolean).join(', ')
+        );
+      }
+
+      parts.push(
+        '=== LIVE CAPTIONS / TRANSCRIPT (recent; detail) ===\n' +
+          (transcriptBlock ||
+            '(No captions yet — start capture or wait for live transcription.)')
+      );
+
+      // --- PAST MEETINGS HISTORY ---
+      const allMeetings = Object.values(meetings || {});
+      if (allMeetings.length > 0) {
+        const pastContext = allMeetings
+          .filter(past => past.id !== m.meetingId) // prevent duplicating active meeting
+          .sort((a, b) => (b.startTime || 0) - (a.startTime || 0))
+          .slice(0, 3)
+          .map(past => {
+            const dateStr = new Date(past.startTime || 0).toLocaleString();
+            let block = `Meeting ID: ${past.id} (${dateStr})\nSummary: ${past.summary || 'None'}`;
+            if (past.rawTasks && past.rawTasks.length) {
+              const acts = past.rawTasks.map(t => typeof t === 'string' ? t : t.task || '').filter(Boolean).join('. ');
+              if (acts) block += `\nTasks: ${acts}`;
+            }
+            if (past.participants && past.participants.length) {
+              const pNames = past.participants.map(p => typeof p === 'string' ? p : p.name).filter(Boolean).join(', ');
+              if (pNames) block += `\nParticipants: ${pNames}`;
+            }
+            return block;
+          })
+          .join('\n\n');
+        
+        if (pastContext) {
+          parts.push('=== RECENT PAST MEETINGS ===\n' + pastContext);
+        }
+      }
+
+      const context = parts.join('\n\n').slice(0, 12000);
+      const reply = await callChat(msg.query, context);
       sendResponse({ aiResponse: reply });
-    });
+    })();
     return true;
   }
 
@@ -376,11 +526,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (msg.type === 'MEETING_ENDED_AUTO' && captureTabId) {
         chrome.tabs.sendMessage(captureTabId, { type: 'STOP_CAPTURE' });
         captureTabId = null;
-        try { chrome.alarms.clear(PARTICIPANTS_REFRESH_ALARM); } catch {}
+        if (participantsInterval) clearInterval(participantsInterval);
       }
 
       // 2. ARCHIVE
-      const { meetingData } = await chrome.storage.local.get(['meetingData']);
+      const { meetingData, participants } = await chrome.storage.local.get(['meetingData', 'participants']);
       if (!meetingData) {
         sendResponse?.({ ok: true, archived: false });
         return;
@@ -390,8 +540,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const existing = meetings || {};
       const id = meetingData.meetingId || `meeting_${Date.now()}`;
 
+      // FIX: if the live 'participants' key is empty (e.g. START_CAPTURE was never
+      // clicked so participantsInterval never ran), check whether meetingData itself
+      // carries a participants array from a prior merge. This handles the case where
+      // participants were fetched via the popup's fetchParticipants() path which
+      // writes to chrome.storage.local.participants directly.
+      const finalParticipants = (participants && participants.length > 0)
+        ? participants
+        : (meetingData.participants || []);
+
+      console.log(`[SMA] 📦 Archiving meeting ${id} with ${finalParticipants.length} participants:`, finalParticipants);
+      if (finalParticipants.length === 0) {
+        console.warn(`[SMA] ⚠️ Meeting ${id} archived with NO participants. Was START_CAPTURE clicked? Was the meeting long enough for the 10s poll to fire?`);
+      }
+
       existing[id] = {
         ...meetingData,
+        participants: finalParticipants,
         id,
         startTime: meetingStartTime || Date.now(),
         endTime: Date.now(),
@@ -415,7 +580,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       fullTranscript = [];
       meetingStartTime = null;
       meetingId = null;
-      await chrome.storage.local.remove('meetingData');
+      await chrome.storage.local.remove(['meetingData', 'participants', 'participantSnapshots']);
 
       sendResponse?.({ ok: true, archived: true, id });
     })();
@@ -424,7 +589,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'SEND_FOLLOWUP_NOW') {
     (async () => {
       try {
-        const data = await executeFollowup();
+        // FIX(C): If the caller provides a meetingId (resend from dashboard),
+        // look up the archived meeting and pass it to executeFollowup so it uses
+        // that record's participants instead of the already-deleted live keys.
+        let record = null;
+        if (msg.meetingId) {
+          const { meetings } = await chrome.storage.local.get(['meetings']);
+          record = (meetings || {})[msg.meetingId] || null;
+          if (!record) {
+            console.warn('[SMA] SEND_FOLLOWUP_NOW: meetingId', msg.meetingId, 'not found in archive');
+          }
+        }
+        const data = await executeFollowup(record);
         sendResponse?.({ ok: true, ...data });
       } catch (e) {
         console.error('[SMA Followup]', e);
@@ -438,11 +614,194 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     fullTranscript = [];
     meetingStartTime = null;
     meetingId = null;
-    chrome.storage.local.remove('meetingData');
+    chrome.storage.local.remove(['meetingData', 'participants', 'participantSnapshots', 'profileName', 'hostName']);
     sendResponse?.({ ok: true });
+  }
+
+  // ───────────────── DASHBOARD HANDLERS ─────────────────
+  if (msg.type === 'DASHBOARD_GET_STATS') {
+    (async () => {
+      const { meetings } = await chrome.storage.local.get(['meetings']);
+      const allMeetings = Object.values(meetings || {});
+      
+      const totalMeetings = allMeetings.length;
+      const totalMinutes = allMeetings.reduce((sum, m) => sum + (m.durationMinutes || 0), 0);
+      const totalHours = Math.round(totalMinutes / 60 * 10) / 10;
+      const avgDuration = totalMeetings > 0 ? Math.round(totalMinutes / totalMeetings) : 0;
+      
+      const platformDist = { 'Google Meet': 0, 'Zoom': 0, 'Microsoft Teams': 0 };
+      allMeetings.forEach(m => {
+        const p = m.platform || '';
+        if (p.toLowerCase().includes('meet')) platformDist['Google Meet']++;
+        else if (p.toLowerCase().includes('zoom')) platformDist['Zoom']++;
+        else if (p.toLowerCase().includes('teams')) platformDist['Microsoft Teams']++;
+      });
+      
+      const participantCounts = {};
+      allMeetings.forEach(m => {
+        (m.participants || []).forEach(p => {
+          const name = typeof p === 'string' ? p : p.name;
+          if (name) participantCounts[name] = (participantCounts[name] || 0) + 1;
+        });
+      });
+      const topParticipants = Object.entries(participantCounts)
+        .sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count }));
+      
+      const dayCounts = [0, 0, 0, 0, 0, 0, 0];
+      allMeetings.forEach(m => {
+        const day = new Date(m.startTime || 0).getDay();
+        dayCounts[day]++;
+      });
+      
+      const topicCounts = {};
+      allMeetings.forEach(m => {
+        (m.keyTopics || []).forEach(t => {
+          const topic = typeof t === 'string' ? t : t.topic || t;
+          if (topic) topicCounts[topic] = (topicCounts[topic] || 0) + 1;
+        });
+      });
+      const topTopics = Object.entries(topicCounts).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([topic, count]) => ({ topic, count }));
+      
+      sendResponse?.({
+        totalMeetings,
+        totalHours,
+        totalTasks: allMeetings.reduce((sum, m) => sum + (m.rawTasks?.length || 0), 0),
+        avgDuration,
+        platformDistribution: platformDist,
+        topParticipants,
+        activityByDay: dayCounts,
+        topTopics
+      });
+    })();
+    return true;
+  }
+
+  if (msg.type === 'DASHBOARD_GET_MEETINGS') {
+    (async () => {
+      const { meetings } = await chrome.storage.local.get(['meetings']);
+      const allMeetings = Object.values(meetings || {});
+      
+      const page = msg.page || 1;
+      const limit = msg.limit || 20;
+      const platform = msg.platform;
+      const search = msg.search?.toLowerCase();
+      
+      let filtered = allMeetings;
+      if (platform && platform !== 'all') {
+        filtered = filtered.filter(m => m.platform === platform);
+      }
+      if (search) {
+        filtered = filtered.filter(m => 
+          (m.summary || '').toLowerCase().includes(search) ||
+          (m.platform || '').toLowerCase().includes(search)
+        );
+      }
+      
+      const sorted = filtered.sort((a, b) => (b.startTime || 0) - (a.startTime || 0));
+      const start = (page - 1) * limit;
+      const paged = sorted.slice(start, start + limit);
+      
+      sendResponse?.({
+        meetings: paged,
+        total: filtered.length,
+        page,
+        limit
+      });
+    })();
+    return true;
+  }
+
+  if (msg.type === 'DASHBOARD_GET_TASKS') {
+    (async () => {
+      const { meetings } = await chrome.storage.local.get(['meetings']);
+      const allMeetings = Object.values(meetings || {});
+      
+      const allTasks = allMeetings.flatMap(m => 
+        (m.rawTasks || []).map(t => ({ ...t, meetingId: m.id, platform: m.platform, date: m.startTime }))
+      );
+      
+      const assigned = allTasks.filter(t => t.assigned_to).length;
+      
+      sendResponse?.({
+        total: allTasks.length,
+        assigned,
+        unassigned: allTasks.length - assigned,
+        tasks: allTasks
+      });
+    })();
+    return true;
   }
 
   return true;
 });
 
-console.log('[SMA] ✅ Background FINAL v8 loaded');
+// ───────────────── REAL-TIME SPA PLATFORM TRACKER ─────────────────
+function evaluateTabUrlForPlatform(url) {
+  if (!url) return null;
+  if (url.includes('meet.google.com')) return 'Google Meet';
+  if (url.includes('zoom.us')) return 'Zoom';
+  if (url.includes('teams.microsoft.com') || url.includes('teams.live.com')) return 'Microsoft Teams';
+  return null;
+}
+
+function processTabForPlatform(tab) {
+  // FIX(Phase1-B): guard on captureTabId ONLY.
+  // Old guard (captureTabId === null && meetingStartTime === null) meant that once
+  // meetingStartTime was set, this function ran for EVERY tab switch and kept
+  // re-writing the stale startTime into storage — keeping the popup timer alive
+  // indefinitely even after the meeting tab was closed.
+  if (captureTabId === null) return;
+  const platform = evaluateTabUrlForPlatform(tab.url || tab.pendingUrl);
+  if (platform) {
+    currentPlatform = platform;
+    if (!meetingStartTime) {
+      meetingStartTime = Date.now();
+      meetingId = `meeting_${Date.now()}`;
+    }
+    updateMeetingData({
+      platform: currentPlatform,
+      meetingId,
+      startTime: meetingStartTime
+    });
+  }
+}
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.url) {
+    processTabForPlatform(tab);
+  }
+});
+
+chrome.tabs.onActivated.addListener((activeInfo) => {
+  chrome.tabs.get(activeInfo.tabId, (tab) => {
+    if (!chrome.runtime.lastError && tab) {
+      processTabForPlatform(tab);
+    }
+  });
+});
+
+// FIX(Phase1-A): Handle meeting tab being closed by the user.
+// Previously there was NO onRemoved listener, so when the Meet tab was closed:
+//   - captureTabId remained pointing to the dead tab
+//   - meetingStartTime stayed set in memory
+//   - meetingData.startTime persisted in storage
+//   - popup reopened → loadData() read stale startTime → timer kept running
+// This listener clears in-memory state and resets storage so the popup stops.
+chrome.tabs.onRemoved.addListener((tabId) => {
+  if (tabId !== captureTabId) return; // only care about the active capture tab
+
+  console.log('[SMA] 🗑 Capture tab', tabId, 'closed — clearing meeting state');
+
+  captureTabId = null;
+  meetingStartTime = null;
+  meetingId = null;
+  fullTranscript = [];
+  if (participantsInterval) { clearInterval(participantsInterval); participantsInterval = null; }
+
+  // Clear startTime in storage so the popup live-clock stops on next read.
+  // We do NOT archive here — the meeting-end archive path requires meetingData
+  // which may still be intact; let the user click End Meeting for a clean archive.
+  updateMeetingData({ startTime: null, platform: null });
+});
+
+console.log('[SMA] ✅ Background FINAL loaded with SPA Tracker');

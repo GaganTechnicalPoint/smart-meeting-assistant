@@ -1,0 +1,26 @@
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables
+.env
+**/.env
+
+# Documentation
+docs/
+
+# Backend
+backend/.env
+backend/.env.example
+backend/venv/
+backend/__pycache__/
+
+
+# ignoring graphify
+graphify-out/
+
+# ignore .vscode folder
+.vscode/
+
+# ignore pycache folders
+**/__pycache__/

@@ -1,6 +1,6 @@
 // Smart Meeting Assistant Pro — Options Page v5.2 (Fixed: syntax, HTML match, test logic)
 
-document.addEventListener('DOMContentLoaded', async () => {
+async function initOptions() {
   // Elements (with null checks)
   const endpointInput = document.getElementById('endpoint');
   const modelInput = document.getElementById('model');
@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const smtpPassword = document.getElementById('smtp-password');
   const smtpHost = document.getElementById('smtp-host');
   const smtpPort = document.getElementById('smtp-port');
+  const hostEmail = document.getElementById('host-email');
   const autoAssign = document.getElementById('auto-assign');
   const showConfidence = document.getElementById('show-confidence');
   const emailDirFile = document.getElementById('email-directory-file');
@@ -47,7 +48,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       smtpUser: '',
       smtpPassword: '',
       smtpHost: 'smtp.gmail.com',
-      smtpPort: '587'
+      smtpPort: '587',
+      hostEmail: ''
     };
     const assignCfg = result.assignConfig || {
       enabled: true,
@@ -64,6 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (smtpPassword) smtpPassword.value = emailCfg.smtpPassword || '';
     if (smtpHost) smtpHost.value = emailCfg.smtpHost || 'smtp.gmail.com';
     if (smtpPort) smtpPort.value = emailCfg.smtpPort || '587';
+    if (hostEmail) hostEmail.value = emailCfg.hostEmail || '';
 
     if (autoAssign) autoAssign.checked = assignCfg.enabled !== false;
     if (showConfidence) showConfidence.checked = assignCfg.showConfidence !== false;
@@ -90,7 +93,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         smtpUser: smtpUser?.value.trim() || '',
         smtpPassword: smtpPassword?.value.trim() || '',
         smtpHost: smtpHost?.value.trim() || 'smtp.gmail.com',
-        smtpPort: smtpPort?.value.trim() || '587'
+        smtpPort: smtpPort?.value.trim() || '587',
+        hostEmail: hostEmail?.value.trim() || ''
       };
       const newAssign = {
         enabled: autoAssign?.checked !== false,
@@ -210,6 +214,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     showStatus('✅ Email directory cleared', 'success');
   });
 
-  console.log('[SMA Options v5.2] Loaded successfully');
-});
+};
 
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initOptions);
+} else {
+  initOptions();
+}

@@ -1,0 +1,52 @@
+/* =============================================================
+   design-tokens.css — Smart Meeting Assistant Design System
+   Source of truth: Classic Elegant White Theme
+   Import this BEFORE any page-specific CSS on every surface.
+   ============================================================= */
+
+:root {
+
+  /* ── Backgrounds ─────────────────────────────────────────── */
+  --bg-primary:  #F9FAFB;                      /* Clean off-white page bg               */
+  --bg-sidebar:  #FFFFFF;                      /* Pure white sidebar panel              */
+  --bg-surface:  #FFFFFF;                      /* Pure white card surface               */
+
+  /* ── Borders ─────────────────────────────────────────────── */
+  --border-surface: #E5E7EB;                   /* Delicate, sharp light gray borders    */
+
+  /* ── Primary Accent (Blue/Purple gradient) ───────────────── */
+  --accent-primary-start: #6366F1;             /* Gradient start — Indigo               */
+  --accent-primary-end:   #3B82F6;             /* Gradient end   — Blue                 */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-card-hover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.05);
+
+  /* Convenience shorthand for linear-gradient usage */
+  --gradient-primary: linear-gradient(135deg, var(--accent-primary-start), var(--accent-primary-end));
+
+  /* ── Semantic Accent Colors ──────────────────────────────── */
+  --accent-meetings: #3B82F6;                  /* Blue  — stat: Total Meetings          */
+  --accent-hours:    #10B981;                  /* Green — stat: Total Hours             */
+  --accent-tasks:    #F59E0B;                  /* Amber — stat: Tasks Created           */
+  --accent-duration: #EC4899;                  /* Pink  — stat: Avg Duration            */
+
+  /* ── Typography ──────────────────────────────────────────── */
+  --font-primary:   'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading:   'Outfit', 'Inter', system-ui, sans-serif;
+  --text-heading:   #111827;                   /* Classic dark gray/black for headings  */
+  --text-body:      #000000;                   /* Sophisticated medium gray for text    */
+
+  /* ── Geometry ────────────────────────────────────────────── */
+  --radius-card:    12px;                      /* Default card border-radius            */
+  --radius-card-lg: 16px;                      /* Large card / section border-radius    */
+  --radius-pill:    999px;                     /* Chips, badges, toggles                */
+
+  /* ── Spacing ─────────────────────────────────────────────── */
+  --gap-gutter:    24px;                       /* Grid / flex gap between cards         */
+  --padding-card:  20px;                       /* Internal card padding                 */
+
+  /* ── Layout ──────────────────────────────────────────────── */
+  --sidebar-width: 240px;
+  --sidebar-blur:  0px;                        /* No blur needed for solid white        */
+  --header-height: 64px;
+
+}

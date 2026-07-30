@@ -1,0 +1,244 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-primary);
+  padding: 24px;
+  width: 400px;
+  color: var(--text-body);
+  background: var(--bg-primary);
+}
+
+/* dynamicMesh animation removed — design.md specifies solid --bg-primary background */
+h2 {
+  font-family: var(--font-heading);
+  color: var(--text-heading);
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.page-title {
+  text-align: center;
+  margin-bottom: 20px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.page-title h1 {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  color: var(--text-heading);
+  margin-bottom: 4px;
+}
+
+.page-title p {
+  font-size: 11px;
+  color: #000000;
+}
+
+.section-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-surface);
+  border-radius: var(--radius-card-lg);
+  padding: var(--padding-card);
+  margin-bottom: 14px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+}
+
+.section-card h2 {
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.arch-box {
+  background: #0d0d22;
+  border: 1px solid #1e1e3a;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  color: #666;
+  line-height: 1.8;
+}
+
+.arch-box strong {
+  color: var(--accent-primary-end);
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #000000;
+}
+
+label span {
+  color: #555;
+  font-size: 10px;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"] {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--border-surface);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: #000000;
+  font-size: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--accent-primary-end);
+  box-shadow: 0 0 0 2px rgba(68, 138, 255, 0.2);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #1a1a2e;
+}
+
+.toggle-row:last-child {
+  border-bottom: none;
+}
+
+.toggle-label {
+  font-size: 12px;
+  color: #000000;
+}
+
+.toggle-sub {
+  font-size: 10px;
+  color: #555;
+  margin-top: 2px;
+}
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-surface);
+  border-radius: 20px;
+  transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+
+.slider:before {
+  position: absolute;
+  content: '';
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background: #666;
+  border-radius: 50%;
+  transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+
+input:checked+.slider {
+  background: var(--gradient-primary);
+}
+
+input:checked+.slider:before {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+button {
+  flex: 1;
+  padding: 9px;
+  border: none;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#save-btn {
+  background: var(--gradient-primary);
+  color: var(--bg-primary);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#save-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(124, 77, 255, 0.3);
+}
+
+#test-btn {
+  background: var(--accent-hours);
+  color: #fff;
+}
+
+.status {
+  padding: 9px 13px;
+  margin-top: 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.success {
+  background: #041a04;
+  color: #86efac;
+  border: 1px solid #22c55e;
+}
+
+.error {
+  background: #1a0404;
+  color: #fca5a5;
+  border: 1px solid #ef4444;
+}
+
+.hidden {
+  display: none;
+}

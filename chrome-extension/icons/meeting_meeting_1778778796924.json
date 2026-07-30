@@ -1,0 +1,36 @@
+{
+  "platform": "Google Meet",
+  "date": "14/05/2026, 22:43:16",
+  "duration": "6 minutes",
+  "summary": "- Sequential (or sequence) labeling assigns a label or class to each element in a data sequence, a common machine‑learning technique.\n- Linear regression predicts a continuous dependent variable from a set of independent variables, solving regression problems.\n- The speaker confirmed they will perform the sequential labeling task.",
+  "tasks": [
+    {
+      "assigned_to": "You",
+      "task": "Carry out the sequential labeling task"
+    }
+  ],
+  "decisions": [],
+  "nextSteps": [
+    "You to execute the sequential labeling task"
+  ],
+  "topics": [
+    "sequential labeling",
+    "sequence labeling",
+    "machine learning technique",
+    "linear regression",
+    "regression problems",
+    "continuous variable",
+    "dependent variable",
+    "independent variables",
+    "prediction"
+  ],
+  "participants": [
+    {
+      "name": "Gagan's Technical Point",
+      "key": "gagan's technical point",
+      "email": null,
+      "isHost": false,
+      "isSelf": false
+    }
+  ]
+}

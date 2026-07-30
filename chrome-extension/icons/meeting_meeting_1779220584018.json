@@ -1,0 +1,24 @@
+{
+  "platform": "Google Meet",
+  "date": "20/05/2026, 01:26:24",
+  "duration": "0 minutes",
+  "summary": "- Discussed the Canon ink‑tank printer.\n- Confirmed it prints both black‑and‑white and color.",
+  "tasks": [],
+  "decisions": [],
+  "nextSteps": [],
+  "topics": [
+    "Canon printer",
+    "ink tank printer",
+    "black and white printing",
+    "color printing"
+  ],
+  "participants": [
+    {
+      "name": "Gagan's Technical Point",
+      "key": "gagan's technical point",
+      "email": null,
+      "isHost": false,
+      "isSelf": false
+    }
+  ]
+}

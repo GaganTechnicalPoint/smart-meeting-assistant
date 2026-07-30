@@ -1,114 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; padding: 24px; width: 400px; background: #0a0a1a; color: #e0e0f0; }
-    h2 { color: #4fc3f7; margin-bottom: 4px; font-size: 15px; }
-    .page-title { text-align: center; margin-bottom: 20px; }
-    .page-title h1 { font-size: 17px; color: #fff; margin-bottom: 4px; }
-    .page-title p { font-size: 11px; color: #555; }
-
-    .section-card {
-      background: #111128; border: 1px solid #1e1e3a; border-radius: 10px;
-      padding: 16px; margin-bottom: 14px;
-    }
-    .section-card h2 { margin-bottom: 14px; font-size: 13px; }
-
-    .arch-box {
-      background: #0d0d22; border: 1px solid #1e1e3a; border-radius: 8px;
-      padding: 10px 14px; margin-bottom: 14px; font-size: 11px; color: #666; line-height: 1.8;
-    }
-    .arch-box strong { color: #4fc3f7; }
-
-    .form-group { margin-bottom: 12px; }
-    label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: #bbb; }
-    label span { color: #555; font-size: 10px; font-weight: 400; margin-left: 4px; }
-
-    input[type="text"], input[type="email"], input[type="password"] {
-      width: 100%; padding: 9px 12px; border: 1px solid #1e1e3a;
-      border-radius: 7px; background: #0d0d22; color: #e0e0f0;
-      font-size: 12px; transition: border-color 0.2s;
-    }
-    input:focus { outline: none; border-color: #4fc3f7; }
-
-    .toggle-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 0; border-bottom: 1px solid #1a1a2e;
-    }
-    .toggle-row:last-child { border-bottom: none; }
-    .toggle-label { font-size: 12px; color: #bbb; }
-    .toggle-sub   { font-size: 10px; color: #555; margin-top: 2px; }
-
-    /* Toggle switch */
-    .toggle { position: relative; display: inline-block; width: 36px; height: 20px; }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
-      background: #1e1e3a; border-radius: 20px; transition: 0.3s;
-    }
-    .slider:before {
-      position: absolute; content: ''; height: 14px; width: 14px;
-      left: 3px; bottom: 3px; background: #666; border-radius: 50%; transition: 0.3s;
-    }
-    input:checked + .slider { background: #4fc3f7; }
-    input:checked + .slider:before { transform: translateX(16px); background: #0a0a1a; }
-
-    .btn-row { display: flex; gap: 8px; margin-top: 4px; }
-    button {
-      flex: 1; padding: 9px; border: none; border-radius: 7px;
-      font-size: 12px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
-    }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    #save-btn { background: #4fc3f7; color: #0a0a1a; }
-    #test-btn { background: #22c55e; color: #fff; }
-
-    .status {
-      padding: 9px 13px; margin-top: 12px; border-radius: 8px;
-      font-size: 11px; font-weight: 500; line-height: 1.4;
-    }
-    .success { background: #041a04; color: #86efac; border: 1px solid #22c55e; }
-    .error   { background: #1a0404; color: #fca5a5; border: 1px solid #ef4444; }
-    .hidden  { display: none; }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="shared/design-tokens.css">
+  <link rel='stylesheet' href='options.css'>
 </head>
+
 <body>
   <div class="page-title">
-    <h1>🧠 Smart Meeting Assistant Pro</h1>
+    <h1>Smart Meeting Assistant</h1>
     <p>Configuration & Settings</p>
   </div>
 
   <!-- LLM Config -->
   <div class="section-card">
-    <h2>⚡ AI Configuration</h2>
-    <div class="arch-box">
-      <strong>Architecture:</strong> Extension → FastAPI app.py (:8000) → llama.cpp (:8080)<br>
-      Set the <em>FastAPI URL</em> below, not the llama.cpp port.
-    </div>
+    <h2>AI Configuration</h2>
 
-    <div class="form-group">
-      <label for="endpoint">FastAPI API Base URL <span>(app.py server)</span></label>
+    <div class="form-group" style="margin-top: 12px;">
+      <label for="endpoint">FastAPI Base URL</label>
       <input type="text" id="endpoint" placeholder="http://localhost:8000" value="http://localhost:8000">
     </div>
-    <div class="form-group">
-      <label for="model">Model Name <span>(reference only)</span></label>
-      <input type="text" id="model" placeholder="Qwen3-8B-Q4_K_M" value="Qwen3-8B-Q4_K_M">
-    </div>
-    <div class="form-group">
-      <label for="port">llama.cpp Port <span>(for test only)</span></label>
-      <input type="text" id="port" placeholder="8080" value="8080">
-    </div>
 
-    <div class="btn-row">
-      <button id="save-btn">💾 Save Config</button>
-      <button id="test-btn">🔌 Test Connection</button>
+    <details style="margin-top: 16px;">
+      <summary style="font-size: 11px; color: #888; cursor: pointer; margin-bottom: 8px;">Advanced Developer Settings
+      </summary>
+      <div
+        style="padding: 10px; background: rgba(255, 255, 255, 0.03); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.05); margin-top: 8px;">
+        <div class="form-group">
+          <label for="model">Model Override String</label>
+          <input type="text" id="model" placeholder="Qwen3-8B-Q4_K_M" value="Qwen3-8B-Q4_K_M">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="port">Raw llama.cpp Port</label>
+          <input type="text" id="port" placeholder="8080" value="8080">
+        </div>
+      </div>
+    </details>
+
+    <div class="btn-row" style="margin-top: 16px;">
+      <button id="save-btn">Save Config</button>
+      <button id="test-btn">Test Connection</button>
     </div>
   </div>
 
   <!-- Email Config -->
   <div class="section-card">
-    <h2>📧 Email Follow-up Settings</h2>
+    <h2>Email Follow-up Settings</h2>
 
     <div class="toggle-row">
       <div>
@@ -142,7 +85,8 @@
       <input type="password" id="smtp-password" placeholder="16-letter App Password">
       <div style="font-size:10px; color:#666; margin-top:4px; line-height:1.4;">
         <strong>Gmail Users:</strong> Standard passwords won't work if 2-Step Verification is on.<br>
-        Go to: <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:#0ea5e9;">Google Account → Security → App Passwords</a> and generate one for "Mail".
+        Go to: <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:#0ea5e9;">Google Account
+          → Security → App Passwords</a> and generate one for "Mail".
       </div>
     </div>
 
@@ -158,20 +102,29 @@
     </div>
 
     <div class="form-group">
+      <label for="host-email">Default Host Email Override <span>(Phase E: optional)</span></label>
+      <input type="email" id="host-email" placeholder="host@company.com">
+      <div style="font-size:10px; color:#666; margin-top:4px; line-height:1.4;">
+        If set, the AI will always send the host's summary to this address when they are detected in a meeting.
+      </div>
+    </div>
+
+    <div class="form-group">
       <label for="email-directory-file">Participant Email Directory <span>(CSV/TXT upload)</span></label>
       <input type="file" id="email-directory-file" accept=".csv,.txt">
       <div id="email-directory-hint" style="margin-top:6px; font-size:10px; color:#666; line-height:1.4;">
         Upload a file like: <strong>Name,email</strong> per line. Example: <em>Alice,a@company.com</em>
       </div>
       <div style="display:flex; gap:8px; margin-top:10px;">
-        <button id="clear-email-directory" type="button" style="background:#ef4444; color:#fff;">Clear Directory</button>
+        <button id="clear-email-directory" type="button" style="background:#ef4444; color:#fff;">Clear
+          Directory</button>
       </div>
     </div>
   </div>
 
   <!-- Auto-assignment Config -->
   <div class="section-card">
-    <h2>🤖 Auto-Assignment Settings</h2>
+    <h2>Auto-Assignment Settings</h2>
     <div class="toggle-row">
       <div>
         <div class="toggle-label">Enable Auto-Assignment</div>
@@ -185,7 +138,7 @@
     <div class="toggle-row">
       <div>
         <div class="toggle-label">Show Assignment Confidence</div>
-        <div class="toggle-sub">Display ⚠️ for low-confidence auto-assignments</div>
+        <div class="toggle-sub">Display ⚠️ or low-confidence auto-assignments</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="show-confidence" checked>
@@ -197,4 +150,5 @@
   <div id="status" class="status hidden"></div>
   <script src="options.js"></script>
 </body>
+
 </html>
